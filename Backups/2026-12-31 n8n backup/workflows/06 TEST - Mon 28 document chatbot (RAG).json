@@ -1,0 +1,313 @@
+{
+  "name": "TEST - Mon 28 document chatbot (RAG)",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "8ad8643d-3f73-5da9-8ecc-adb7f582d372"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const text = `Harbour View Hotel guest guide\n\nCheck-in and checkout\nCheck-in starts at 3:00 PM. Checkout is at 12:00 noon. Late checkout until 2:00 PM costs 20 US dollars and must be booked at the front desk the evening before.\n\nBreakfast\nBreakfast is served from 7:00 AM to 10:30 AM in the ground floor restaurant. It is included for guests who booked the breakfast rate. Other guests pay 12 US dollars per person.\n\nPets\nDogs under 10 kg are welcome for 15 US dollars per night. Cats and other animals are not allowed.\n\nParking\nParking is free for guests. The car park has 30 spaces and cannot be reserved.\n\nWifi\nThe network name is HarbourGuest. The front desk gives the password at check-in.`;\nreturn [{ json: { text } }];"
+      },
+      "name": "Hotel Guide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        208
+      ],
+      "id": "c2330451-4608-5199-a91e-0b28eebe8cb8"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "test_hotel_guide"
+        },
+        "clearStore": true
+      },
+      "name": "Load Guide",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        208
+      ],
+      "id": "463ab8bc-f9dd-5fb9-8e2e-d088f8e3e2df"
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small"
+      },
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "0bf57fd6-6732-520e-8f50-5a21d328f922"
+    },
+    {
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom"
+      },
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        432
+      ],
+      "id": "b4af1285-5fe6-5e56-a0a4-6cbbf59e0ebb"
+    },
+    {
+      "parameters": {
+        "chunkSize": 400,
+        "chunkOverlap": 50
+      },
+      "name": "Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        656,
+        640
+      ],
+      "id": "732663c5-47a7-592f-8422-d7f405ab6c8e"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return ['What time is checkout?', 'Can I bring my cat?', 'How much is breakfast if I did not book it?', 'Do you have a swimming pool?'].map(q => ({ json: { chatInput: q } }));"
+      },
+      "name": "Guest Questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        208
+      ],
+      "id": "d2ebe8f7-df15-5bc1-9473-3e0535913428"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are the guest assistant of Harbour View Hotel. Search the hotel guide before every answer. Answer only from what the search returns, in one or two short sentences. If the guide does not have the answer, say you do not have that information and suggest asking the front desk. Never guess."
+        }
+      },
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        208
+      ],
+      "id": "ccde1ba1-46f8-52e3-a13f-8b4cde413270"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        },
+        "options": {
+          "maxTokens": 500
+        }
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "7ff229ef-b46a-5532-b858-747b060a30b1"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Searches the hotel guest guide. Use it for every question about the hotel.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "test_hotel_guide"
+        },
+        "topK": 3
+      },
+      "name": "search_hotel_guide",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1296,
+        432
+      ],
+      "id": "f2055e59-2c9b-5f8a-8aa8-a4d44baa43ec"
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small"
+      },
+      "name": "Embeddings OpenAI Search",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        640
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "23a6fb67-7f35-5382-973b-1ef9e683449e"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Hotel Guide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hotel Guide": {
+      "main": [
+        [
+          {
+            "node": "Load Guide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Guide": {
+      "main": [
+        [
+          {
+            "node": "Guest Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Load Guide",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Load Guide",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guest Questions": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_hotel_guide": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI Search": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_hotel_guide",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "description": "Safe test for the Monday build video. Loads a made-up hotel guide into Simple Vector Store, then asks questions about it."
+}

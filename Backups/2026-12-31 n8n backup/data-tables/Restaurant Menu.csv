@@ -1,0 +1,26 @@
+category,item_name,size,price_pkr,description,allergens,is_vegetarian,is_available
+Burgers,Classic Smash Burger,Single,650,"Smashed beef patty, cheddar, pickles, onion and house sauce","gluten, dairy, egg",false,true
+Burgers,Classic Smash Burger,Double,890,"Two smashed beef patties, double cheddar, pickles, onion and house sauce","gluten, dairy, egg",false,true
+Burgers,Crispy Chicken Burger,Regular,590,"Crunchy fried chicken fillet, lettuce and garlic mayo","gluten, egg",false,true
+Burgers,Spicy Zinger Burger,Regular,640,"Spicy fried chicken fillet, jalapenos, lettuce and chilli mayo","gluten, egg",false,true
+Burgers,Veggie Crunch Burger,Regular,480,"Crispy potato and vegetable patty, lettuce and mint mayo","gluten, egg",true,true
+Sides,Fries,Regular,220,Salted crispy fries,none listed,true,true
+Sides,Fries,Large,320,Salted crispy fries,none listed,true,true
+Sides,Loaded Cheese Fries,Regular,450,Fries with cheese sauce and jalapenos,dairy,true,true
+Sides,Chicken Nuggets,6 pieces,390,Golden chicken nuggets with one dip,"gluten, egg",false,true
+Sides,Onion Rings,Regular,300,Battered onion rings,gluten,true,false
+Ice Cream,Vanilla Scoop,1 scoop,180,"Classic vanilla, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Vanilla Scoop,2 scoops,320,"Classic vanilla, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Belgian Chocolate Scoop,1 scoop,220,"Rich dark chocolate, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Belgian Chocolate Scoop,2 scoops,390,"Rich dark chocolate, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Mango Scoop,1 scoop,200,"Mango ice cream, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Mango Scoop,2 scoops,350,"Mango ice cream, in a cup or cone","dairy, gluten in cone",true,true
+Ice Cream,Kulfi Pistachio Scoop,1 scoop,240,"Kulfi-style ice cream with pistachio, in a cup or cone","dairy, nuts, gluten in cone",true,true
+Ice Cream,Kulfi Pistachio Scoop,2 scoops,420,"Kulfi-style ice cream with pistachio, in a cup or cone","dairy, nuts, gluten in cone",true,true
+Sundaes,Brownie Fudge Sundae,Regular,550,"Warm brownie, vanilla ice cream and chocolate fudge","gluten, dairy, egg",true,true
+Shakes,Oreo Shake,Regular,480,Vanilla ice cream blended with Oreo cookies,"gluten, dairy, soy",true,true
+Shakes,Mango Shake,Regular,450,Mango ice cream blended with milk,dairy,true,true
+Drinks,Soft Drink,345 ml,120,"Cola, lemon-lime or orange",none listed,true,true
+Drinks,Mineral Water,500 ml,70,Still water,none listed,true,true
+Deals,Smash Meal,1 person,920,"Single Classic Smash Burger, regular Fries and a Soft Drink","gluten, dairy, egg",false,true
+Deals,Burger and Scoop Deal,1 person,740,"Crispy Chicken Burger, one Vanilla Scoop and a Soft Drink","gluten, dairy, egg",false,true

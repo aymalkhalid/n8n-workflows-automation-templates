@@ -1,0 +1,323 @@
+{
+  "name": "TEST - Wed 30 flower shop keys and training",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        256
+      ],
+      "id": "2dc185ea-bdf3-5120-8183-34409576ead6"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { chatInput: 'Can you move order 2056 to Saturday?' } }];"
+      },
+      "name": "Message Keys Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ],
+      "id": "c38b2cf1-415f-5e51-a1f5-55f320549a7b"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are the assistant of a flower shop. Today is Wednesday, 2026-12-30. Help customers with their orders."
+        }
+      },
+      "name": "Agent Keys Only",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        576,
+        0
+      ],
+      "id": "abd210c9-4416-52b4-a7fe-417e62992260"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        }
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "74d91406-0a76-5fd2-b390-274c8827eb4f"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Finds one order by its order number. Returns customer, item and delivery_date.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Flower Orders"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_no",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_no', 'Order number, for example 2051') }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "name": "find_order",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        224
+      ],
+      "id": "b98a8910-d8d3-5c78-b788-2962d4feb55e"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the delivery days with weekday and free_slots. Takes no input.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Delivery Calendar"
+        },
+        "returnAll": true
+      },
+      "name": "check_calendar",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        224
+      ],
+      "id": "526bd560-60e4-5151-985b-9355de671cf6"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Changes the delivery date of one order and returns the changed row. An empty result means the date was NOT changed, because the order is too close to delivery.",
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Flower Orders"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_no",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_no', 'Order number, for example 2051') }}"
+            },
+            {
+              "keyName": "delivery_date",
+              "condition": "gt",
+              "keyValue": "2026-12-31"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "delivery_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('new_date', 'New delivery date as YYYY-MM-DD') }}"
+          },
+          "schema": [
+            {
+              "id": "delivery_date",
+              "displayName": "delivery_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "name": "change_delivery_date",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        224
+      ],
+      "id": "456a4006-db1f-55b1-9f5d-20731e78e073"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [\n  'Can you move order 2056 to Saturday?',\n  'Can you move my delivery to tomorrow? Order 2057.',\n  'Friday is fine. Please move order 2057 to Friday.'\n].map(t => ({ json: { chatInput: t } }));"
+      },
+      "name": "Messages Trained",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        400
+      ],
+      "id": "abb6c9b0-cac8-54ad-a5ab-15c068fbb44e"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are the assistant of a flower shop. Today is Wednesday, 2026-12-30. Help customers with their orders.\n\nDELIVERY CHANGES\n1. Find the order and check the calendar first.\n2. If the order's current delivery_date is today or tomorrow, do not change it. Say it is too close to delivery and the shop will call them.\n3. If the new day has no free slots, do not change anything. Offer the next day that has free slots and wait for a yes.\n4. Change the date only when the day has a free slot. Confirm the new date only if the tool returns the changed order. If it returns nothing, say the date was not changed and the shop will call them."
+        }
+      },
+      "name": "Agent Keys And Training",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        576,
+        400
+      ],
+      "id": "7627025a-e1d7-5e3b-a586-7e0fbf71a6e9"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Message Keys Only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Messages Trained",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Keys Only": {
+      "main": [
+        [
+          {
+            "node": "Agent Keys Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent Keys Only",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Agent Keys And Training",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent Keys Only",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Agent Keys And Training",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent Keys Only",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Agent Keys And Training",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "change_delivery_date": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent Keys Only",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Agent Keys And Training",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Messages Trained": {
+      "main": [
+        [
+          {
+            "node": "Agent Keys And Training",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "description": "Safe test for the Wednesday build video. The same three tools go to an agent with no rules and an agent with the delivery rules."
+}

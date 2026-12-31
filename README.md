@@ -37,6 +37,13 @@ Event-driven Slack bots built on the Slack Events API.
 
 **Credentials needed:** Slack API (bot token).
 
+### 💾 Backups
+Full, scrubbed snapshots of an n8n account, with a restore guide.
+
+| Snapshot | Contents |
+|---|---|
+| **[2026-12-31 n8n backup](Backups/2026-12-31%20n8n%20backup/RESTORE-GUIDE.md)** | 11 workflows (a WhatsApp restaurant bot, a WhatsApp calendar assistant and 8 test workflows) and 11 data tables. |
+
 *(More categories coming soon...)*
 
 ---

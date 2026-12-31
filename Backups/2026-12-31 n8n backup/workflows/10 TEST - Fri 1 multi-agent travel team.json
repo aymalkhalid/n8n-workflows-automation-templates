@@ -1,0 +1,328 @@
+{
+  "name": "TEST - Fri 1 multi-agent travel team",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        464
+      ],
+      "id": "b2937141-91b0-5775-807e-f9f9a88c217c"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q",
+              "name": "chatInput",
+              "type": "string",
+              "value": "Compare Lisbon, Athens and Vienna for a three-night company trip for 20 people in May. Which one should we pick?"
+            }
+          ]
+        }
+      },
+      "name": "Trip Question",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        464
+      ],
+      "id": "7e86a1e9-803e-564a-bedd-0492108b7791"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You plan company trips. Call City Researcher once for each city the user names. Then compare the summaries and recommend one city with two reasons and one risk. Use only facts from the summaries. If a summary is missing, say so. Keep the answer under 150 words."
+        }
+      },
+      "name": "Lead Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "a1534613-19c1-5978-9598-cce5ab667c15"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        }
+      },
+      "name": "Lead Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "58ea1ef1-9493-5dec-be89-94c276eaa48f"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Researches ONE city for a company trip and returns a short summary. Call it once for each city. Send the city name and what the group needs.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('task', 'One city name and what the group needs') }}",
+        "options": {
+          "systemMessage": "You research one city for a company trip. Call Get City Notes for that city. Return at most 60 words: weather, hotel price per night, two sights, one possible problem. Use only the notes. If something is missing, write not found.",
+          "maxIterations": 5
+        }
+      },
+      "name": "City Researcher",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        576,
+        224
+      ],
+      "id": "59a84cad-f9cb-50bc-af10-9cffe05ae974"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini",
+          "cachedResultName": "gpt-4.1-mini"
+        }
+      },
+      "name": "Researcher Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        432
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "7b5347ef-7e79-587b-a84e-d02b2e6e8d66"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You plan company trips. Call Get City Notes for each city the user names. Then recommend one city with two reasons and one risk. Use only facts from the notes. If something is missing, say so. Keep the answer under 150 words."
+        }
+      },
+      "name": "Single Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        720
+      ],
+      "id": "bfeeb98d-6879-56aa-83b5-870508f6a2a0"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        }
+      },
+      "name": "Single Agent Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        944
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "17c7d8ea-91b3-51b2-b032-b6d0d0acbda8"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns our saved notes for one city: weather in May, hotel price in US dollars, sights.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST City Notes"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "city",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('city', 'City name in English, for example Lisbon') }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Get City Notes",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        432
+      ],
+      "id": "1e9e0d81-439f-55b6-830f-aec4c91a952f"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns our saved notes for one city: weather in May, hotel price in US dollars, sights.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST City Notes"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "city",
+              "condition": "eq",
+              "keyValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('city', 'City name in English, for example Lisbon') }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Get City Notes Single",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        944
+      ],
+      "id": "bebe321a-9413-5ac8-8203-39045716ab3e"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Trip Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trip Question": {
+      "main": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Single Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Lead Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "City Researcher": {
+      "ai_tool": [
+        [
+          {
+            "node": "Lead Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Researcher Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "City Researcher",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Single Agent Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Single Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get City Notes": {
+      "ai_tool": [
+        [
+          {
+            "node": "City Researcher",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get City Notes Single": {
+      "ai_tool": [
+        [
+          {
+            "node": "Single Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "description": "Safe test for the Friday build video. One lead agent calls a City Researcher agent once per city, next to a single agent doing the same job."
+}

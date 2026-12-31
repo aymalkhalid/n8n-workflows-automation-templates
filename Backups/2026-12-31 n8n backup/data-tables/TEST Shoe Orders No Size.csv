@@ -1,0 +1,4 @@
+order_no,customer_email,item,order_date,price_usd
+1041,sam@example.com,Trail Runner,2026-12-20,95
+1042,sam@example.com,City Sneaker,2026-12-18,80
+1043,sam@example.com,Leather Boot,2026-12-12,140
