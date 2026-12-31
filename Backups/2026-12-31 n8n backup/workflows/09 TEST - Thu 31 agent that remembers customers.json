@@ -1,0 +1,277 @@
+{
+  "name": "TEST - Thu 31 agent that remembers customers",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ],
+      "id": "841de64e-94d2-5ece-9f5a-657208a6ee84"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A real chat sends one message per run. The webhook test does the same.\nconst body = $input.first().json.body;\nif (body) return [{ json: { phone: body.phone, chatInput: body.text } }];\n\n// Manual test: one customer only. Tool expressions always read the first item of a batch.\nconst phone = '15550002222';\nreturn [\n  'Hi, I am Sara. I always take dark roast, two bags. My last bag arrived broken.',\n  'The usual, please.',\n  'Please forget everything you saved about me.',\n  'The usual, please.'\n].map(m => ({ json: { phone, chatInput: m } }));"
+      },
+      "name": "Customer Messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        112
+      ],
+      "id": "4c003a2a-26e2-52df-bc66-a883d216427e"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are the assistant of a small coffee store.\n1. Call Get Customer before every reply.\n2. When the customer tells you a lasting fact, such as their name, their usual order or a problem with an order, call Save Customer.\n3. When they ask for the usual, repeat the saved order and ask them to confirm it.\n4. If nothing is saved, say so and ask what they would like. Never guess.\n5. If they ask you to forget them, save empty text in every field and confirm it.\nNever save payment details or passwords. Reply in one or two short sentences."
+        }
+      },
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        512,
+        112
+      ],
+      "id": "725a1482-4b05-5470-9b49-4864a7980b52"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        },
+        "options": {
+          "maxTokens": 500
+        }
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        336
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "e342f331-4183-513a-ad7d-27083b789bb0"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns what is saved about the customer you are chatting with: customer_name, usual_order, notes and updatedAt. Takes no input. An empty result means a new customer.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Customer Memory"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $('Customer Messages').item.json.phone }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "name": "Get Customer",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        336
+      ],
+      "id": "ee4324c2-0a39-5f91-927b-385997ae0888"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Saves the customer name, usual order and short notes. It replaces the old values, so always send every field, including the ones that did not change. Send empty text in all three fields to forget the customer.",
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Customer Memory"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $('Customer Messages').item.json.phone }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "phone": "={{ $('Customer Messages').item.json.phone }}",
+            "customer_name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', 'Customer first name, or empty text') }}",
+            "usual_order": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('usual_order', 'What the customer usually orders, or empty text') }}",
+            "notes": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('notes', 'Short useful facts such as problems with past orders, or empty text') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "usual_order",
+              "displayName": "usual_order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "name": "Save Customer",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        336
+      ],
+      "id": "38f7cffd-1a5f-55f7-a1e1-588ba5998716"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "test-coffee-message",
+        "responseMode": "lastNode"
+      },
+      "name": "One Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        304
+      ],
+      "id": "f16d6986-dfbb-57d9-a967-a646d7ebcadb",
+      "webhookId": "dc719a54-9111-5a09-83b1-7c05ff24a702"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Customer Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Messages": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customer": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Customer": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Message": {
+      "main": [
+        [
+          {
+            "node": "Customer Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "description": "Safe test for the Thursday build video. No chat memory on purpose, so a right answer proves the customer table works."
+}

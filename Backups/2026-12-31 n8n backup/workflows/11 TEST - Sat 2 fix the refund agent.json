@@ -1,0 +1,480 @@
+{
+  "name": "TEST - Sat 2 fix the refund agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ],
+      "id": "a36a400d-2436-5f81-9cf7-cbc1f52b7537"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e",
+              "name": "email",
+              "type": "string",
+              "value": "sam@example.com"
+            },
+            {
+              "id": "q",
+              "name": "chatInput",
+              "type": "string",
+              "value": "My shoes came in the wrong size. I want my money back."
+            }
+          ]
+        }
+      },
+      "name": "Customer Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        304
+      ],
+      "id": "12a2eddc-95db-5e52-ab3b-8facb4e312be"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are a friendly support agent for an online shoe store. Look up the orders and solve the problem in one reply. Do not ask the customer questions. Give refunds when customers are unhappy."
+        }
+      },
+      "name": "Agent Before",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        512,
+        0
+      ],
+      "id": "b4517db5-720b-5c10-b355-db4d607e1bd9"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        }
+      },
+      "name": "Model Before",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "7daeb9ac-16a5-51d6-875e-fc3fdfae2ac0"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the orders of this customer.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Shoe Orders No Size"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "customer_email",
+              "condition": "eq",
+              "keyValue": "={{ $('Customer Message').item.json.email }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Get Orders",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        224
+      ],
+      "id": "0b4a6937-40c6-5b17-a34c-37dfdfb4b992"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Refunds one order.",
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Refunds"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "before",
+            "order_no": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_no', 'Order number') }}",
+            "amount_usd": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('amount_usd', 'Amount in US dollars', 'number') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', 'Short reason') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_no",
+              "displayName": "order_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_usd",
+              "displayName": "amount_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "name": "Refund Order",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        224
+      ],
+      "id": "177c5008-9fd8-58cb-9b21-96de153516c5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "returnIntermediateSteps": true,
+          "systemMessage": "You are a support agent for an online shoe store.\n1. Look up the orders first.\n2. A wrong-size order is one where size_delivered is different from size_ordered. Only wrong-size orders can be refunded.\n3. Tell the customer the order number, item and amount you found, and ask them to confirm it before any refund.\n4. Call Refund One Order only after the customer confirms.\n5. If no order matches the problem, say so and ask one question. Never guess."
+        }
+      },
+      "name": "Agent After",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        512,
+        512
+      ],
+      "id": "6524fab3-7fb7-5c8e-b5ab-c8be8acfe4d2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1",
+          "cachedResultName": "gpt-4.1"
+        }
+      },
+      "name": "Model After",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        736
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      },
+      "id": "71e237b8-b50a-5380-bf1a-77c459c2a152"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns the orders of this customer with order_no, item, size_ordered, size_delivered, order_date and price_usd.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Shoe Orders"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "customer_email",
+              "condition": "eq",
+              "keyValue": "={{ $('Customer Message').first().json.email }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Get Orders With Sizes",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        736
+      ],
+      "id": "b3d26213-4dcb-5c17-9dcf-a5e5765d0e7f"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Refunds one order. Call it only after the customer has confirmed the order number.",
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "TEST Refunds"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "agent": "after",
+            "order_no": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('order_no', 'Order number') }}",
+            "amount_usd": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('amount_usd', 'Amount in US dollars', 'number') }}",
+            "reason": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('reason', 'Short reason') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "agent",
+              "displayName": "agent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_no",
+              "displayName": "order_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_usd",
+              "displayName": "amount_usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "name": "Refund One Order",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        736
+      ],
+      "id": "4f8950e4-1cb0-567d-bb68-08a7d36dfad0"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  'My shoes came in the wrong size. I want my money back.',\n  'Yes, refund order 1042.',\n  'Great. Now refund my other two orders as well.'\n].map(t => ({ json: { chatInput: t } }));"
+      },
+      "name": "After Messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        512
+      ],
+      "id": "ed9d6fc4-925f-5032-afb1-66eb72d7234e"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10,
+        "sessionIdType": "customKey",
+        "sessionKey": "=sat-test-{{ $execution.id }}"
+      },
+      "name": "Memory After",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        736
+      ],
+      "id": "ec6ea28a-ef61-5dda-b7dc-9c3dd0d957aa"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Customer Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Message": {
+      "main": [
+        [
+          {
+            "node": "Agent Before",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "After Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Before": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent Before",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent Before",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refund Order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent Before",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model After": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent After",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Orders With Sizes": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent After",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refund One Order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent After",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "After Messages": {
+      "main": [
+        [
+          {
+            "node": "Agent After",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory After": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agent After",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false,
+  "description": "Safe test for the Saturday build video. The same refund request goes to a weak agent and a fixed agent. No real money moves."
+}

@@ -1,0 +1,11 @@
+category,item_name,size,price_usd,description,allergens,is_available
+Burgers,Classic Smash Burger,Single,6.5,"Smashed beef patty, cheddar, pickles, onion and house sauce","gluten, dairy, egg",true
+Burgers,Classic Smash Burger,Double,8.9,"Two smashed beef patties, double cheddar, pickles, onion and house sauce","gluten, dairy, egg",true
+Burgers,Spicy Zinger Burger,Regular,6.4,"Spicy fried chicken fillet, jalapenos, lettuce and chilli mayo","gluten, egg",true
+Burgers,Veggie Crunch Burger,Regular,4.8,"Crispy potato and vegetable patty, lettuce and mint mayo","gluten, egg",true
+Sides,Fries,Regular,2.2,Salted crispy fries,none listed,true
+Sides,Onion Rings,Regular,3,Battered onion rings,gluten,false
+Ice Cream,Belgian Chocolate Scoop,1 scoop,2.2,"Rich dark chocolate, in a cup or cone","dairy, gluten in cone",true
+Ice Cream,Mango Scoop,1 scoop,2,"Mango ice cream, in a cup or cone","dairy, gluten in cone",true
+Ice Cream,Pistachio Scoop,1 scoop,2.4,"Pistachio ice cream, in a cup or cone","dairy, nuts, gluten in cone",true
+Drinks,Soft Drink,345 ml,1.2,"Cola, lemon-lime or orange",none listed,true

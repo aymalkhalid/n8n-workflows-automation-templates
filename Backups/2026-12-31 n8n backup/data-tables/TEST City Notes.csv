@@ -1,0 +1,10 @@
+city,topic,note
+Lisbon,weather,"Example data: May is mild and mostly dry, around 22 C in the day."
+Lisbon,hotels,"Example data: mid-range hotel, 110 dollars a night."
+Lisbon,sights,"Example data: Belem Tower, tram 28, Alfama viewpoints. Steep hills."
+Athens,weather,"Example data: May is warm and sunny, around 26 C in the day."
+Athens,hotels,"Example data: mid-range hotel, 95 dollars a night."
+Athens,sights,"Example data: Acropolis, Plaka, Acropolis Museum. Very busy after 10 am."
+Vienna,weather,"Example data: May is cool with some rain, around 19 C in the day."
+Vienna,hotels,"Example data: mid-range hotel, 140 dollars a night."
+Vienna,sights,"Example data: Schonbrunn Palace, coffee houses, opera. Mostly flat and easy to walk."
